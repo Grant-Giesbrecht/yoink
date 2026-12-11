@@ -1,0 +1,14 @@
+description = "A header row of names, then a row of units (e.g. 'second,Volt'), then data"
+type = "read"
+units_row = true
+
+[[examples]]
+input = '''
+x-axis,1
+second,Volt
+-1e-6,0.01
+0,0.03
+'''
+columns = ["x-axis", "1"]
+units = { x-axis = "second", 1 = "Volt" }
+values = { 1 = [0.01, 0.03] }

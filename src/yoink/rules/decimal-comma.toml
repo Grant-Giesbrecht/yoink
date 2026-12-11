@@ -1,0 +1,15 @@
+# Common in European locales: Excel and many instruments write 1,5 for 1.5 and separate columns with ;
+description = "Semicolon-separated columns with decimal commas (1,5 means 1.5)"
+type = "read"
+aliases = ["european"]
+delimiter = "semicolon"
+decimal = ","
+
+[[examples]]
+input = '''
+Zeit;Spannung
+0,0;1,5
+0,1;2,25
+'''
+columns = ["Zeit", "Spannung"]
+values = { Spannung = [1.5, 2.25] }

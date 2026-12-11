@@ -1,0 +1,10 @@
+description = "Shorten S-parameter names: S(2,1) -> S21, anywhere in a name"
+type = "sparam-names"
+aliases = ["sparams"]
+
+[[examples]]
+input = '''
+Freq,"dB(S(2,1))","S(10,1)"
+1,2,3
+'''
+columns = ["Freq", "dB(S21)", "S10_1"]

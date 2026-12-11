@@ -1,0 +1,23 @@
+# The default reader: used whenever no read rule is given.
+description = "Detect the delimiter and header row; skip comment lines starting with # ! or %"
+type = "read"
+aliases = ["default", "csv"]
+
+[[examples]]
+input = '''
+# exported by SomeTool
+Time,CH1,CH2
+0,0.1,0.2
+1e-6,0.15,0.25
+'''
+columns = ["Time", "CH1", "CH2"]
+values = { CH1 = [0.1, 0.15] }
+
+[[examples]]
+input = '''
+f	gain
+1	10
+2	11
+'''
+columns = ["f", "gain"]
+values = { gain = [10, 11] }

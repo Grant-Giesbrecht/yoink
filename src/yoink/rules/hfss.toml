@@ -1,0 +1,18 @@
+# Ansys HFSS report exports ("Export to File..." as .csv) look like:
+#   "Freq [GHz]","dB(S(1,1)) []","ang_deg(S(1,1)) [deg]","re(S(2,1)) []","im(S(2,1)) []"
+# Units go to the units table, re/im and dB/phase pairs become complex S-parameters, and S(2,1)
+# is shortened to S21. Columns without a partner (e.g. dB(S(2,1)) alone) are kept as dB(S21).
+description = "Ansys HFSS report CSV -> units, complex S-parameters, short names (S21)"
+type = "chain"
+aliases = ["Ansys"]   # names are case-insensitive, so HFSS works too
+rules = ["auto", "strip-units", "complex", "polar", "sparam-names"]
+
+[[examples]]
+input = '''
+"Freq [GHz]","dB(S(1,1)) []","ang_deg(S(1,1)) [deg]","re(S(2,1)) []","im(S(2,1)) []"
+1,-20,90,0.5,0.1
+2,-40,0,0.6,-0.2
+'''
+columns = ["Freq", "S11", "S21"]
+units = { Freq = "GHz" }
+values = { S11 = ["0+0.1j", "0.01+0j"], S21 = ["0.5+0.1j", "0.6-0.2j"] }

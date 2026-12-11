@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "yoink-data"   # PyPI name ("yoink" is taken); the import name and command are still `yoink`
+dynamic = ["version"]
+description = "Yoink the data out of messy CSV exports (oscilloscopes, simulators, ...) into tome, npz or graf files"
+readme = "README.md"
+license = "BSD-2-Clause"
+license-files = ["LICENSE"]
+authors = [{ name = "Grant Giesbrecht" }]
+requires-python = ">=3.11"   # tomllib
+dependencies = [
+	"numpy>=1.22",
+	"stardust-tools>=0.2.1",   # the .tome format (HDF5)
+]
+keywords = ["csv", "data", "conversion", "hdf5", "tome", "graf", "oscilloscope", "hfss", "measurement", "cli"]
+classifiers = [
+	"Environment :: Console",
+	"Programming Language :: Python :: 3",
+	"Topic :: Scientific/Engineering",
+	"Topic :: Utilities",
+]
+
+[project.optional-dependencies]
+graf = ["graf-format"]            # .graf output
+dev = ["pytest", "graf-format"]
+
+[project.scripts]
+yoink = "yoink.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Grant-Giesbrecht/yoink"
+
+[tool.hatch.version]
+path = "src/yoink/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/yoink"]   # includes rules/*.toml as package data
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

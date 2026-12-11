@@ -1,0 +1,11 @@
+description = "Rename columns: rename:map=old:new+old2:new2 (or from=old,to=new)"
+type = "rename"
+aliases = ["map"]
+
+[[examples]]
+spec = "rename:map=x-axis:time+1:CH1"
+input = '''
+x-axis,1
+0,5
+'''
+columns = ["time", "CH1"]

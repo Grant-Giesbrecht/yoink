@@ -1,0 +1,17 @@
+description = "Skip the first n lines, whatever they contain, then parse normally"
+type = "read"
+aliases = ["skip"]
+args = { n = "skip" }   # yoink file.csv -r skip-lines:n=3
+skip = 0
+
+[[examples]]
+spec = "skip-lines:n=2"
+input = '''
+Record Length,3
+Sample Interval,1e-6
+t,v
+0,1.5
+1,2.5
+'''
+columns = ["t", "v"]
+values = { v = [1.5, 2.5] }

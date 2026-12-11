@@ -1,0 +1,11 @@
+description = "Remove columns: drop:cols=a+b (missing columns are ignored)"
+type = "drop"
+aliases = ["remove"]
+
+[[examples]]
+spec = "drop:cols=junk+missing"
+input = '''
+t,junk,v
+0,9,1
+'''
+columns = ["t", "v"]

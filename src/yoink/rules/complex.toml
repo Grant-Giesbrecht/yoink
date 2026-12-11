@@ -1,0 +1,12 @@
+description = "Combine real/imaginary column pairs into complex columns (found automatically)"
+type = "complex"
+aliases = ["re-im", "reim"]
+
+[[examples]]
+input = '''
+f,re(S21),im(S21),Z_re,Z_im
+1,0.5,0.1,50,1
+2,0.6,-0.2,49,-2
+'''
+columns = ["f", "S21", "Z"]
+values = { S21 = ["0.5+0.1j", "0.6-0.2j"], Z = ["50+1j", "49-2j"] }

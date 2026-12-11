@@ -1,0 +1,11 @@
+description = "Keep only some columns, in a given order: select:cols=v+t"
+type = "select"
+aliases = ["keep"]
+
+[[examples]]
+spec = "select:cols=v+t"
+input = '''
+t,junk,v
+0,9,1
+'''
+columns = ["v", "t"]

@@ -1,0 +1,11 @@
+description = "Rename every column with a regular expression: regex-rename:pattern=...,repl=..."
+type = "regex-rename"
+aliases = ["sub"]
+
+[[examples]]
+spec = 'regex-rename:pattern=^CH(\d)$,repl=ch\1_volts'
+input = '''
+t,CH1,CH2
+0,1,2
+'''
+columns = ["t", "ch1_volts", "ch2_volts"]

@@ -1,0 +1,12 @@
+description = "The file has no header row; columns are named col0, col1, ..."
+type = "read"
+aliases = ["headerless"]
+header = "no"
+
+[[examples]]
+input = '''
+1,2
+3,4
+'''
+columns = ["col0", "col1"]
+values = { col1 = [2, 4] }

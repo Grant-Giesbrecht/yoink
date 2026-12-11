@@ -1,0 +1,13 @@
+description = "Columns separated by runs of spaces or tabs (SPICE and many text exports)"
+type = "read"
+aliases = ["ws", "space-delimited"]
+delimiter = "space"
+
+[[examples]]
+input = '''
+time    V(out)   I(R1)
+0       1.0      0.001
+1e-3    2.0      0.002
+'''
+columns = ["time", "V(out)", "I(R1)"]
+values = { "I(R1)" = [0.001, 0.002] }

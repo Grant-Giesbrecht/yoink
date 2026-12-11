@@ -1,0 +1,10 @@
+description = "Make names safe identifiers: 'dB(S21)' -> dB_S21, 'Time (s)' -> Time_s"
+type = "sanitize"
+aliases = ["clean-names", "identifiers"]
+
+[[examples]]
+input = '''
+Time (s),dB(S21),2nd harmonic
+1,2,3
+'''
+columns = ["Time_s", "dB_S21", "_2nd_harmonic"]

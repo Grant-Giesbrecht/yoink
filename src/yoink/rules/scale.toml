@@ -1,0 +1,12 @@
+description = "Multiply (and offset) columns: scale:col=Freq,factor=1e9,unit=Hz"
+type = "scale"
+aliases = ["multiply"]
+
+[[examples]]
+spec = "scale:col=Freq,factor=1e9,unit=Hz"
+input = '''
+Freq,S
+1.5,0
+'''
+units = { Freq = "Hz" }
+values = { Freq = [1.5e9] }

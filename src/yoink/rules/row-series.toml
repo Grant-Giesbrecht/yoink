@@ -1,0 +1,12 @@
+description = "Each row is one series, named by its first cell (data stored sideways)"
+type = "read"
+aliases = ["rows", "transpose"]
+orient = "rows"
+
+[[examples]]
+input = '''
+freq,1,2,3
+gain,10,11,12
+'''
+columns = ["freq", "gain"]
+values = { gain = [10, 11, 12] }

@@ -1,0 +1,19 @@
+# Unlike auto, only the comment lines *before* the data are skipped, and only those starting with
+# the prefix (by default #). Later lines starting with the prefix are treated as data.
+description = "Skip the comment lines at the top of the file (# by default), then parse normally"
+type = "read"
+aliases = ["header-comments"]
+args = { prefix = "comment" }   # yoink file.csv -r skip-header-comments:prefix=;
+comment = "#"
+comments_anywhere = false
+
+[[examples]]
+input = '''
+# Instrument: FooScope 3000
+# Timebase: 1us/div
+Time (s),CH1 (V)
+0,0.1
+1e-6,0.2
+'''
+columns = ["Time (s)", "CH1 (V)"]
+values = { "CH1 (V)" = [0.1, 0.2] }

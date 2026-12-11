@@ -1,0 +1,14 @@
+description = "Compute a column with numpy: expr:name=P,expr=V*I,unit=W"
+type = "expr"
+aliases = ["compute"]
+
+[[examples]]
+spec = "expr:name=P,expr=V*I,unit=W"
+input = '''
+V,I
+2,3
+4,0.5
+'''
+columns = ["V", "I", "P"]
+units = { P = "W" }
+values = { P = [6, 2] }

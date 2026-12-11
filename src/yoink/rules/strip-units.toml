@@ -1,0 +1,11 @@
+description = "Move units out of names into the units table: 'Freq [GHz]' -> Freq (GHz)"
+type = "strip-units"
+aliases = ["units"]
+
+[[examples]]
+input = '''
+"Freq [GHz]","Time (s)","V(out)","dB(S(1,1)) []"
+1,2,3,4
+'''
+columns = ["Freq", "Time", "V(out)", "dB(S(1,1))"]
+units = { Freq = "GHz", Time = "s" }

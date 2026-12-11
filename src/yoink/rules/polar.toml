@@ -1,0 +1,12 @@
+description = "Combine magnitude (or dB) and phase column pairs into complex columns (found automatically)"
+type = "polar"
+aliases = ["mag-phase", "magphase"]
+
+[[examples]]
+# dB(S11) = -20 dB is a magnitude of 0.1; 90 degrees puts it on the imaginary axis.
+input = '''
+f,dB(S11),ang_deg(S11),Z_mag,Z_rad
+1,-20,90,2,0
+'''
+columns = ["f", "S11", "Z"]
+values = { S11 = ["0+0.1j"], Z = ["2+0j"] }
