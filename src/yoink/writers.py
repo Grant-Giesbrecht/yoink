@@ -3,13 +3,23 @@
 import datetime
 import json
 import os
+import re
 import zipfile
 
 import numpy as np
 
 from .core import YoinkError
 
-FORMATS = ("tome", "npz", "graf")
+FORMATS = ("tome", "npz", "graf", "ts", "snp")   # ts: Touchstone 2.0; snp: Touchstone 1.1 (.s1p, .s2p, ...)
+_SNP_EXT = re.compile(r"\.s\d+p$", re.IGNORECASE)
+
+
+def format_of(path):
+	"""Output format implied by a file name, or None."""
+	ext = os.path.splitext(str(path))[1].lower()
+	if _SNP_EXT.fullmatch(ext):
+		return "snp"
+	return ext.lstrip(".") if ext.lstrip(".") in FORMATS and ext != ".snp" else None
 
 
 def build_meta(table, source, applied, version):

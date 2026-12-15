@@ -11,13 +11,15 @@ from pathlib import Path
 import numpy as np
 
 from . import __version__, check_examples, load, save, registry, writers
-from .core import KINDS, TYPES, YoinkError
+from . import touchstone as ts_mod
+from .core import KINDS, TYPES, YoinkError, warn
 from .registry import ALIAS_FILE, Index, RuleFile, _toml_value
 
 EPILOG = """examples:
   yoink capture.csv                              auto-detect everything, write capture.tome
   yoink capture.csv -n                           dry run: show what would be read
   yoink sweep.csv -r hfss -f tome graf -y S21:db S11:db
+  yoink sweep.csv -f ts                          Touchstone 2.0; -o sweep.s2p for Touchstone 1.1
   yoink log.txt -r skip-lines:n=12 -r sanitize -o log_clean.npz
   yoink *.csv -r header-comments -o converted/
   yoink --alias RigolScope skip-header-comments  save a name for a rule (or several)
@@ -32,13 +34,15 @@ plot specs:  column[:mode], mode one of auto, raw, real, imag, mag, db, db10, ph
 def build_parser():
 	p = argparse.ArgumentParser(
 		prog="yoink",
-		description="Pull data out of a CSV (or other delimited text) export and save it as a .tome, .npz or .graf file.",
+		description="Pull data out of a CSV (or other delimited text) export and save it as a .tome, .npz, .graf or "
+		"Touchstone (.ts / .sNp) file.",
 		formatter_class=argparse.RawDescriptionHelpFormatter, epilog=EPILOG)
 	p.add_argument("inputs", nargs="*", help="Input file(s). Wildcards are expanded on Windows too.")
 	p.add_argument("-o", "--output", help="Output file, or a directory when converting several files. "
 				   "Default: the input name with the new extension.")
-	p.add_argument("-f", "--format", nargs="+", choices=writers.FORMATS, help="Output format(s). Default: from the "
-				   "-o extension, else tome. Several formats write several files.")
+	p.add_argument("-f", "--format", nargs="+", choices=writers.FORMATS, help="Output format(s): tome, npz, graf, "
+				   "ts (Touchstone 2.0) or snp (Touchstone 1.1, named .s1p, .s2p, ...). Default: from the -o extension, "
+				   "else tome. Several formats write several files.")
 	p.add_argument("-r", "--rule", action="append", default=[], metavar="SPEC",
 				   help="Apply a rule or alias (repeatable, applied in order).")
 	p.add_argument("--rename", action="append", default=[], metavar="OLD=NEW",
@@ -79,6 +83,20 @@ def build_parser():
 	g.add_argument("--logx", action="store_true", help="Logarithmic x axis.")
 	g.add_argument("--logy", action="store_true", help="Logarithmic y axis.")
 	g.add_argument("--no-grid", action="store_true", help="Turn off the grid.")
+	
+	t = p.add_argument_group("touchstone options", "Used when writing .ts (Touchstone 2.0) or .sNp (1.1). "
+							 "S-parameters and frequency are found from the column names.")
+	t.add_argument("--freq", metavar="COL", help="Frequency column (default: the one named freq, frequency or f).")
+	t.add_argument("--freq-unit", choices=["Hz", "kHz", "MHz", "GHz", "THz"], help="Unit of the frequency "
+				   "column's values (default: from its units or name, else Hz).")
+	t.add_argument("--z0", type=float, default=50.0, help="Reference impedance in ohms (default 50).")
+	t.add_argument("--ts-format", default="RI", type=str.upper, choices=["RI", "MA", "DB"],
+				   help="Data format: RI real/imag (default), MA magnitude/angle, DB dB/angle.")
+	t.add_argument("--ts-fill", default="none", choices=["none", "reciprocal", "symmetric", "zero"],
+				   help="Missing S-parameters: error (none), copy Sij from Sji (reciprocal), also S22 from S11 for "
+						"a symmetric 2-port (symmetric), or write 0 (zero).")
+	t.add_argument("--sparam", metavar="NAME", help="Which S-parameters to write when the file has several kinds, "
+				   "e.g. St (HFSS terminal), Sdd (mixed mode), or S.")
 	return p
 
 
@@ -374,10 +392,10 @@ def output_paths(src, out, formats, multiple):
 		stem = os.path.join(out, os.path.splitext(os.path.basename(src))[0])
 	elif out:
 		root, ext = os.path.splitext(out)
-		stem = root if ext.lower().lstrip(".") in writers.FORMATS else out
+		stem = root if writers.format_of(out) or ext.lower() == ".snp" else out
 	else:
 		stem = os.path.splitext(src)[0]
-	return {f: f"{stem}.{f}" for f in formats}
+	return {f: f"{stem}.{f}" for f in formats}   # .snp becomes .s<N>p once the port count is known
 
 
 def expand_inputs(patterns):
@@ -402,13 +420,16 @@ def convert(args, index):
 		renames[old] = new
 	if args.format:
 		formats = list(dict.fromkeys(args.format))
-	elif args.output and os.path.splitext(args.output)[1].lower().lstrip(".") in writers.FORMATS:
-		formats = [os.path.splitext(args.output)[1].lower().lstrip(".")]
+	elif args.output and writers.format_of(args.output):
+		formats = [writers.format_of(args.output)]
 	else:
 		formats = ["tome"]
 	inputs = expand_inputs(args.inputs)
 	if args.output and len(inputs) > 1 and not os.path.isdir(args.output):
 		raise YoinkError("with several input files, -o must be an existing directory")
+	ts_opts = ts_mod.TouchstoneOptions(freq=args.freq, freq_unit=args.freq_unit, z0=args.z0,
+									   data_format=args.ts_format, fill=args.ts_fill,
+									   sparam=args.sparam)
 	graf_opts = writers.GrafOptions(xaxis=args.xaxis, plot=args.plot, plot_as=args.plot_as, subplots=args.subplots,
 									xlabel=args.xlabel, ylabel=args.ylabel, title=args.title, legend=args.legend,
 									logx=args.logx, logy=args.logy, grid=not args.no_grid)
@@ -423,13 +444,19 @@ def convert(args, index):
 				describe(table, src)
 				continue
 			targets = output_paths(src, args.output, formats, len(inputs) > 1)
+			if "snp" in targets:
+				n = ts_mod.count_ports(table, ts_opts)
+				explicit = writers.format_of(args.output) == "snp" and len(inputs) == 1 and not os.path.isdir(args.output)
+				if explicit and not args.output.lower().endswith(f".s{n}p"):
+					warn(f"{args.output} names a different port count; the data has {n} ports, so writing .s{n}p")
+				targets["snp"] = targets["snp"][:-len(".snp")] + f".s{n}p"
 			for dst in targets.values():
 				if os.path.abspath(dst) == os.path.abspath(src):
 					raise YoinkError(f"output {dst} would overwrite the input")
 				if os.path.exists(dst) and not args.force:
 					raise YoinkError(f"{dst} already exists (use -F to overwrite)")
 			for fmt, dst in targets.items():
-				save(table, dst, fmt, graf=graf_opts)
+				save(table, dst, fmt, graf=graf_opts, touchstone=ts_opts)
 				if not args.quiet:
 					print(f"{src} -> {dst}  ({len(table.cols)} columns x {table.nrows()} rows)")
 		except YoinkError as e:

@@ -23,8 +23,14 @@ class YoinkError(Exception):
 	"""A problem with the input, a rule or an option. Reported without a traceback."""
 
 
+_warned = set()
+
+
 def warn(msg):
-	print(f"yoink: warning: {msg}", file=sys.stderr)
+	"""Print a warning once (writing several formats would otherwise repeat it)."""
+	if msg not in _warned:
+		_warned.add(msg)
+		print(f"yoink: warning: {msg}", file=sys.stderr)
 
 
 # =============================================================================

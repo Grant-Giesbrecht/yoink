@@ -1,4 +1,4 @@
-"""yoink - pull the data out of messy CSV exports and into .tome, .npz or .graf files.
+"""yoink - pull the data out of messy CSV exports and into .tome, .npz, .graf or Touchstone files.
 
 Python API:
 	>>> import yoink
@@ -6,6 +6,7 @@ Python API:
 	>>> t.names(), t.units, t["S21"]
 	>>> yoink.save(t, "sweep.tome")
 	>>> yoink.save(t, "sweep.graf", graf={"xaxis": "Freq", "plot": ["S21:db"]})
+	>>> yoink.save(t, "sweep.s2p", touchstone={"z0": 50, "data_format": "MA"})
 
 Rules may be names ("skip-lines:n=3"), paths to .toml rule files, or inline dicts
 ({"type": "scale", "col": ["Freq"], "factor": 1e9}).
@@ -18,6 +19,7 @@ import numpy as np
 
 from .core import TYPES, Table, YoinkError, decode_text, run_steps
 from . import registry, writers
+from . import touchstone as ts_mod
 
 __version__ = "0.1.0"
 __all__ = ["load", "save", "check_examples", "Table", "YoinkError", "TYPES", "__version__"]
@@ -52,18 +54,30 @@ def load(path=None, rules=(), text=None, renames=None, index=None):
 	return table
 
 
-def save(table, path, format=None, graf=None):
-	"""Write a Table. format defaults to the file extension (tome, npz or graf).
+def save(table, path, format=None, graf=None, touchstone=None):
+	"""Write a Table to path (used exactly as given).
 
-	graf: options for .graf output, a writers.GrafOptions or a dict of its arguments
-	      (xaxis, plot, plot_as, subplots, xlabel, ylabel, title, legend, logx, logy, grid).
+	format:     tome, npz, graf, ts (Touchstone 2.0) or snp (Touchstone 1.1). Default: from the
+	            extension (.s2p etc. mean snp).
+	graf:       options for .graf output, a writers.GrafOptions or a dict of its arguments
+	            (xaxis, plot, plot_as, subplots, xlabel, ylabel, title, legend, logx, logy, grid).
+	touchstone: options for .ts/.sNp output, a touchstone.TouchstoneOptions or a dict of its
+	            arguments (freq, freq_unit, z0, data_format, fill).
 	"""
-	fmt = (format or os.path.splitext(str(path))[1].lstrip(".")).lower()
+	fmt = (format or writers.format_of(path) or os.path.splitext(str(path))[1].lstrip(".")).lower()
 	if fmt not in writers.FORMATS:
 		raise YoinkError(f"unknown format '{fmt}' (use one of {', '.join(writers.FORMATS)})")
 	source = table.info.get("source", "")
 	applied = table.info.get("rules", [])
-	if fmt == "graf":
+	if fmt in ("ts", "snp"):
+		opts = touchstone if isinstance(touchstone, ts_mod.TouchstoneOptions) else \
+			ts_mod.TouchstoneOptions(**(touchstone or {}))
+		comments = [f"Created by yoink {__version__}" + (f" from {os.path.basename(source)}" if source else "")]
+		if applied:
+			comments.append("rules: " + ", ".join(applied))
+		comments += [f"source: {ln.strip()}" for ln in table.header_lines]
+		ts_mod.write_touchstone(table, path, opts, version=2 if fmt == "ts" else 1, comments=comments)
+	elif fmt == "graf":
 		opts = graf if isinstance(graf, writers.GrafOptions) else writers.GrafOptions(**(graf or {}))
 		writers.write_graf(table, path, opts, source, applied, __version__)
 	else:

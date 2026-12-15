@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "yoink-data"   # PyPI name ("yoink" is taken); the import name and command are still `yoink`
 dynamic = ["version"]
-description = "Yoink the data out of messy CSV exports (oscilloscopes, simulators, ...) into tome, npz or graf files"
+description = "Yoink the data out of messy CSV exports (oscilloscopes, simulators, ...) into tome, npz, graf or Touchstone files"
 readme = "README.md"
 license = "BSD-2-Clause"
 license-files = ["LICENSE"]
@@ -15,7 +15,7 @@ dependencies = [
 	"numpy>=1.22",
 	"stardust-tools>=0.2.1",   # the .tome format (HDF5)
 ]
-keywords = ["csv", "data", "conversion", "hdf5", "tome", "graf", "oscilloscope", "hfss", "measurement", "cli"]
+keywords = ["csv", "data", "conversion", "hdf5", "tome", "graf", "touchstone", "s-parameters", "oscilloscope", "hfss", "measurement", "cli"]
 classifiers = [
 	"Environment :: Console",
 	"Programming Language :: Python :: 3",
@@ -25,7 +25,7 @@ classifiers = [
 
 [project.optional-dependencies]
 graf = ["graf-format"]            # .graf output
-dev = ["pytest", "graf-format"]
+dev = ["pytest", "graf-format", "scikit-rf"]   # scikit-rf checks the Touchstone output
 
 [project.scripts]
 yoink = "yoink.cli:main"

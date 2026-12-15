@@ -4,8 +4,8 @@
 *almost* the same CSV: a few comment lines here, a units row there, semicolons, decimal commas,
 `re(S(2,1))` and `im(S(2,1))` in separate columns. `yoink` reads them with a chain of named
 *rules* and saves the result as a [tome](https://github.com/Grant-Giesbrecht/stardust) (HDF5),
-`.npz` or [`.graf`](https://github.com/Grant-Giesbrecht/graf) file, so you work out each
-instrument's dialect once and never again.
+`.npz`, [`.graf`](https://github.com/Grant-Giesbrecht/graf) or Touchstone (`.ts`, `.s2p`, ...)
+file, so you work out each instrument's dialect once and never again.
 
 ```
 yoink sweep.csv -r hfss
@@ -21,7 +21,7 @@ yoink sweep.csv -r hfss
 ```
 pip install yoink-data             # from PyPI (installs the `yoink` command)
 pip install "yoink-data[graf]"     # with .graf output
-pip install -e ".[dev]"            # from a clone, for development (adds pytest and graf)
+pip install -e ".[dev]"            # from a clone, for development (adds pytest, graf, scikit-rf)
 ```
 
 Requires Python 3.11+. Depends on numpy and [stardust-tools](https://pypi.org/project/stardust-tools/)
@@ -34,6 +34,7 @@ yoink capture.csv                          # auto-detect everything -> capture.t
 yoink capture.csv -n                       # dry run: show the columns it would save
 yoink capture.csv -r skip-lines:n=12       # use a rule (with a parameter)
 yoink sweep.csv -r hfss -f tome graf -y S21:db S11:phase
+yoink sweep.csv -f ts                      # S-parameters -> Touchstone 2.0 (-o sweep.s2p for 1.1)
 yoink *.csv -r header-comments -o converted/
 yoink --alias FooScope header-comments strip-units     # save a name for a recipe
 yoink capture.csv -r FooScope
@@ -54,7 +55,7 @@ d["data"]["CH1"], d["units"]["CH1"], d["columns"], d["meta"]["header_lines"]
 | `FILE [FILE ...]` | Input files. Wildcards are expanded on Windows too |
 | `-r SPEC` | Apply a rule or alias (repeatable, applied in order). See [Rule specs](#rule-specs) |
 | `-o PATH` | Output file, or a directory for several inputs. Default: the input name, new extension |
-| `-f FORMAT ...` | `tome`, `npz` and/or `graf`. Default: from the `-o` extension, else `tome` |
+| `-f FORMAT ...` | `tome`, `npz`, `graf`, `ts` (Touchstone 2.0) and/or `snp` (Touchstone 1.1). Default: from the `-o` extension, else `tome` |
 | `--rename OLD=NEW` | Rename a column after all rules ran (repeatable) |
 | `-n`, `--dry-run` | Show what would be read; write nothing |
 | `-F`, `--force` | Overwrite existing files |
@@ -242,6 +243,7 @@ override a built-in rule (even `auto`, the default reader) by making one with th
 | `.tome` | `data` (column -> array, or list of str), `columns` (file order), `units`, `meta` (`source_file`, `created`, `yoink_version`, `rules`, `header_lines`, `delimiter`) |
 | `.npz` | One array per column, plus `__yoink__`: a JSON string with `columns`, `units` and `meta`. Loads without `allow_pickle` |
 | `.graf` | A plot of the data, with the source file and rules in the graf's provenance |
+| `.ts` / `.sNp` | Touchstone 2.0 / 1.1 S-parameter files (see below). The source's header lines become `!` comments |
 
 Numbers become int, float or complex arrays; anything else stays text. Empty cells in numeric
 columns become NaN. Comment and skipped lines are kept in `meta.header_lines`, since that's often
@@ -262,6 +264,38 @@ where an instrument writes its settings.
 Modes: `raw`, `real`, `imag`, `mag`, `db` (20 log10), `db10` (10 log10), `phase` (degrees),
 `phase-rad`, `unwrap` (unwrapped degrees). Axis labels include units when they're known.
 
+### Touchstone
+
+`-f ts` writes Touchstone 2.0 (`.ts`); `-f snp`, or `-o name.s2p`, writes Touchstone 1.1, named
+`.s1p`, `.s2p`, `.s3p`... after the number of ports. yoink finds the data from the column names:
+
+- **S-parameters** in any of these forms, before or after rules like `complex` and `polar`:
+  complex columns, real/imaginary pairs (`re(S(2,1))`, `S21_re`, `real(S21)`), or magnitude/dB with
+  phase (`dB(S21)` + `ang_deg(S21)`, `S21_mag` + `S21_phase`, `S21 [dB]` + `S21 [rad]`). Units in
+  the name or the units table decide dB vs. linear and degrees vs. radians.
+- **Names**: `S21`, `S(2,1)`, `S[2,1]`, `S(2;1)`, `S2,1`, `S2_1`, CST's `S2(1),1(1)`, and qualified
+  families such as HFSS terminal `St(2,1)` or mixed-mode `Sdd21`. Ports with two or more digits
+  need a separator: `S10_1`, `S(10,1)`. If a file has more than one family with usable data (say
+  `S` and `St`, or `Sdd` and `Scc`), pick one with `--sparam St`; yoink won't mix them.
+- **Ports**: the highest index found. A Touchstone needs every Sij, so missing ones are an error
+  unless `--ts-fill` says otherwise.
+- **Frequency**: the column named `freq`, `frequency` or `f`, in the unit from its name or units
+  (`Freq [GHz]`, `Frequency (MHz)`, `Freq_GHz`). Without one, Hz is assumed, with a warning.
+
+| Option | Meaning |
+|---|---|
+| `--freq COL` | Frequency column, if it isn't named freq / frequency / f |
+| `--freq-unit UNIT` | Unit of the frequency values: `Hz`, `kHz`, `MHz`, `GHz` or `THz` |
+| `--z0 OHMS` | Reference impedance (default 50) |
+| `--ts-format FMT` | `RI` real/imaginary (default; values are written exactly), `MA` magnitude/angle, `DB` dB/angle |
+| `--ts-fill MODE` | Missing S-parameters: `none` (error, default), `reciprocal` (Sij = Sji), `symmetric` (also S22 = S11 for a 2-port, e.g. a line or through), `zero`. Assumptions are written into the file as comments |
+| `--sparam NAME` | Which family to write when there are several: `S`, `St`, `Sdd`, ... |
+
+Repeated frequencies are an error. HFSS exports with a swept design variable repeat every
+frequency, so split them into one file per sweep first. Rows out of order are sorted, and NaN
+values are refused. Only S-parameters are written: Touchstone 1.x and 2.0 treat Z and Y data
+differently, which makes silent mistakes too easy.
+
 ## Python API
 
 ```python
@@ -271,6 +305,7 @@ t = yoink.load("sweep.csv", rules=["hfss"])          # -> yoink.Table
 t.names(), t.units, t["S21"], t.header_lines
 yoink.save(t, "sweep.tome")
 yoink.save(t, "sweep.graf", graf={"xaxis": "Freq", "plot": ["S21:db"], "title": "S21"})
+yoink.save(t, "sweep.s2p", touchstone={"z0": 50, "data_format": "MA"})   # format from the extension
 
 yoink.load(text=csv_text, rules=["skip-lines:n=3", {"type": "scale", "col": ["f"], "factor": 1e9}])
 ```

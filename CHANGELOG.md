@@ -16,4 +16,10 @@ First release, moved out of ResearchTools' `scripts/yoink.py`.
   (`yoink.rules` entry point) and the built-ins, in that order.
 - Rule management: `--list`, `--show`, `--explain`, `--types`, `--where`, `--new`, `--add`,
   `--alias`, `--unalias`, `--project`, `--test`.
+- Touchstone output: `-f ts` (Touchstone 2.0) and `-f snp` / `-o name.s2p` (1.1). S-parameters are
+  found from column names in complex, re/im, mag/phase or dB/phase form, the port count from the
+  highest index, and the frequency unit from the column. Options `--freq`, `--freq-unit`, `--z0`,
+  `--ts-format` (RI/MA/DB), `--ts-fill` (none/reciprocal/symmetric/zero) and `--sparam`.
+  Recognises qualified families (HFSS terminal `St(2,1)`, mixed-mode `Sdd21`), bracket and
+  separator variants (`S[2,1]`, `S2,1`, CST's `S2(1),1(1)`), and writes values exactly.
 - Python API: `yoink.load`, `yoink.save`, `yoink.check_examples`.
